@@ -77,8 +77,21 @@ expect_fail() {
     [[ ! -s $work/submissions ]]
     [[ ! -f $XDG_STATE_HOME/slurm-utils/current ]]
 }
+# Existing configs and explicitly empty lists leave the request unrestricted.
+fresh
+EXCLUDED_NODES=from_environment run schedule
+if grep -q -- '--exclude' "$work/submit.args"; then exit 1; fi
+printf 'EXCLUDED_NODES=()\n' >> "$config"
+fresh
+run schedule
+if grep -q -- '--exclude' "$work/submit.args"; then exit 1; fi
+
+# Every estimate must use the same exclusions as the actual submission.
+printf 'EXCLUDED_NODES=(node01 node02)\n' >> "$config"
 fresh
 run schedule --vmem 30
+[[ $(grep -Fc -- ' --exclude=node01,node02 ' "$work/estimates") = 6 ]]
+grep -Fxq -- '--exclude=node01,node02' "$work/submit.args"
 [[ $(wc -l < "$work/submissions") = 1 ]]
 [[ $(wc -l < "$work/estimates") = 6 ]]
 grep -Fxq -- '--partition=ICF-Free' "$work/sinfo.args"
@@ -175,8 +188,10 @@ fresh; expect_fail schedule --vmem 80
 printf 'GRES=gpu:1,gpu:a40:1\n' >> "$config"
 fresh; expect_fail schedule --vmem 30
 # Plain schedule continues to submit the configured request without discovery.
+printf 'EXCLUDED_NODES=(crannog03)\n' >> "$config"
 fresh
 run schedule
 [[ ! -s $work/estimates ]]
+grep -Fxq -- '--exclude=crannog03' "$work/submit.args"
 grep -Fxq -- '--gres=gpu:1,gpu:a40:1' "$work/submit.args"
 echo 'All VRAM selection tests passed'

@@ -413,6 +413,20 @@ finished() {
         *) return 1 ;;
     esac
 }
+# Slurm takes one comma-separated list for both estimates and submission.
+excluded_nodes_csv() {
+    local declaration node
+    declaration=$(declare -p EXCLUDED_NODES 2>/dev/null) || return 0
+    [[ $declaration = 'declare -a '* ]] || fail 'EXCLUDED_NODES must be an indexed Bash array'
+    ((${#EXCLUDED_NODES[@]})) || return 0
+    for node in "${EXCLUDED_NODES[@]}"; do
+        [[ $node =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] ||
+            fail 'EXCLUDED_NODES requires one node name per entry'
+    done
+    local IFS=,
+    printf '%s' "${EXCLUDED_NODES[*]}"
+}
+
 validate_config() {
     local name root declaration
     for name in JOB_NAME PARTITION GRES CPUS_PER_TASK MEMORY TIME_LIMIT LOG_DIR SCRATCH_ROOTS; do
@@ -550,11 +564,12 @@ case $command_name in
             finished || fail "Allocation $JOB_ID is still $JOB_STATE"
         fi
         # Clear previous settings and inherited configuration values.
-        unset GPU_MEMORY_GB JOB_NAME PARTITION GRES CPUS_PER_TASK MEMORY TIME_LIMIT LOG_DIR SCRATCH_ROOTS KEYTAB ENV_SETUP JUPYTER_PORT PROJECT_ENVS
+        unset EXCLUDED_NODES GPU_MEMORY_GB JOB_NAME PARTITION GRES CPUS_PER_TASK MEMORY TIME_LIMIT LOG_DIR SCRATCH_ROOTS KEYTAB ENV_SETUP JUPYTER_PORT PROJECT_ENVS
         [[ -r $config ]] || fail "Missing configuration: $config; copy config.example.sh there and edit it"
         # shellcheck disable=SC1090
         source "$config"
         validate_config
+        excluded_nodes=$(excluded_nodes_csv)
         PROJECT_DIR=''
         if ((migrate_scratch)); then
             command -v git >/dev/null || fail 'Git is required to identify the migration project'
@@ -603,6 +618,7 @@ case $command_name in
             "--chdir=$HOME" --export=ALL)
         (( !migrate_scratch )) || args+=(--signal=B:USR1@300 --no-requeue)
         [[ -z $PARTITION ]] || args+=("--partition=$PARTITION")
+        [[ -z $excluded_nodes ]] || args+=("--exclude=$excluded_nodes")
         if [[ -n $vmem_gb ]]; then
             select_vmem_gpu
             # Snapshot the actual typed request selected before the only submission.

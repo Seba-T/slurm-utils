@@ -4,6 +4,8 @@
 # Trusted Bash code: review before sourcing. All resource values are required.
 JOB_NAME=inf_job
 PARTITION=ICF-Free
+# One node name per entry. Use EXCLUDED_NODES=() to allow all nodes.
+EXCLUDED_NODES=(crannog03)
 GRES=gpu:1
 CPUS_PER_TASK=4
 MEMORY=16G

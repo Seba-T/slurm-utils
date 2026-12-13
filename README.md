@@ -55,6 +55,7 @@ Edit `~/.config/slurm-utils/config.sh`. The values in the example are samples, *
 |---|---|---|
 | `JOB_NAME` | yes | |
 | `PARTITION` | yes | Empty omits the option (cluster default applies). |
+| `EXCLUDED_NODES` | no | Bash array of node names to skip. Omit it or set `EXCLUDED_NODES=()` to allow all nodes. |
 | `GRES` | yes | Empty omits the option. Must be empty or a single `gpu[:type]:count`. |
 | `CPUS_PER_TASK` | yes | |
 | `MEMORY` | yes | Integer with optional `K`/`M`/`G`/`T` suffix. |
@@ -69,6 +70,16 @@ Edit `~/.config/slurm-utils/config.sh`. The values in the example are samples, *
 Slurm itself validates partition, GRES, and time-limit values. Paths with spaces work if quoted.
 
 A saved allocation keeps the port it was scheduled with. To change the port, edit the config and schedule a new allocation.
+
+### Exclude nodes
+
+The ICF example excludes `crannog03`. To skip multiple nodes, list their names separated by spaces in `~/.config/slurm-utils/config.sh`:
+
+```bash
+EXCLUDED_NODES=(crannog03 node17)
+```
+
+This passes `--exclude=crannog03,node17` to both `schedule` and the start-time estimates for `schedule --vmem`. Use individual names, one per entry. Upgrading keeps your existing config, so add the array there to enable exclusions.
 
 ### Jupyter environment
 
