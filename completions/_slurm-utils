@@ -1,0 +1,40 @@
+#compdef slurm-utils
+
+local -a subcommands specs
+local subcommand='' schedule_only='' i
+subcommands=(
+    'schedule:Reserve a Slurm node'
+    'status:Show the current allocation'
+    'connect:Open a shell on the allocated node'
+    'set-up:Prepare the project environment'
+    'jupyter:Start Jupyter Notebook'
+    'cancel:Cancel the current allocation'
+)
+
+# Options can precede the command. Their values can even be command names.
+for (( i = 2; i < CURRENT; i++ )); do
+    case ${words[i]} in
+        --config) (( ++i )) ;;
+        --vmem) schedule_only=yes; (( ++i )) ;;
+        --migrate-scratch) schedule_only=yes ;;
+        -*) ;;
+        *) subcommand=${words[i]}; break ;;
+    esac
+done
+
+specs=(
+    '(-h --help)'{-h,--help}'[Show usage]'
+    '--config[Use an alternate configuration]:configuration file:_files'
+)
+if [[ -z $subcommand || $subcommand = schedule ]]; then
+    specs+=('--migrate-scratch[Stage project data on the compute node and sync it back]')
+    specs+=('--vmem[Request a minimum amount of VRAM per GPU]:minimum VRAM:_numbers -l 1 -u GB "minimum VRAM" G GB')
+fi
+if [[ -n $schedule_only ]]; then
+    subcommands=(${(M)subcommands:#schedule:*})
+fi
+if [[ $subcommand = jupyter ]]; then
+    specs+=('2:port:_numbers -l 1 -m 65535 port')
+fi
+
+_arguments "${specs[@]}" '1:command:{ _describe -t commands command subcommands }'
