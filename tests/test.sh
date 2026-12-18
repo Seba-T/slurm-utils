@@ -78,8 +78,20 @@ printf 'unset JUPYTER_PORT\n' >> "$config"
 cp "$config" "$work/good-config"
 printf 'unset MEMORY\n' >> "$config"
 expect_fail run schedule
+# Reject malformed exclusions before calling sbatch.
+for invalid in 'EXCLUDED_NODES=bad' 'declare -A EXCLUDED_NODES=([node1]=1)' \
+               'EXCLUDED_NODES=("")' 'EXCLUDED_NODES=("node1 node2")' 'EXCLUDED_NODES=(node1,node2)'; do
+    cp "$work/good-config" "$config"
+    printf 'unset EXCLUDED_NODES\n%s\n' "$invalid" >> "$config"
+    expect_fail run schedule
+    grep -q EXCLUDED_NODES "$work/output"
+    [[ ! -e $MOCK/sbatch.args ]]
+done
 cp "$work/good-config" "$config"
+printf 'EXCLUDED_NODES=(node01 node-02.example)\n' >> "$config"
 run schedule
+[[ $(grep -c '^--exclude=' "$MOCK/sbatch.args") = 1 ]]
+grep -Fxq -- '--exclude=node01,node-02.example' "$MOCK/sbatch.args"
 [[ $(stat -c %a "$XDG_STATE_HOME/slurm-utils") = 700 ]]
 if grep -q -- '--partition\|--gres' "$MOCK/sbatch.args"; then exit 1; fi
 printf '123|PENDING|(Priority)\n' > "$MOCK/queue"
