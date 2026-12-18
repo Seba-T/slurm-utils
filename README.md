@@ -47,6 +47,28 @@ Make sure `~/.local/bin` is on your `PATH`:
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
+### Zsh completion
+
+The installer includes tab completion for commands, options, and configuration
+paths. For a manual installation, copy the completion from the checkout when installing or upgrading:
+
+```sh
+install -Dm644 completions/_slurm-utils "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions/_slurm-utils"
+```
+
+Add the following to `~/.zshrc` (or `$ZDOTDIR/.zshrc` if set). If your
+configuration or shell framework already runs `compinit`, place only the
+`fpath` line before that initialization.
+
+```zsh
+fpath=("${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions" $fpath)
+autoload -Uz compinit
+compinit
+```
+
+Open a new zsh session and try `slurm-utils sch<Tab>` or
+`slurm-utils schedule --v<Tab>`.
+
 ## Configure
 
 Edit `~/.config/slurm-utils/config.sh`. The values in the example are samples, **not defaults**. The file is sourced as Bash with your privileges, so only use configs you trust. `--config PATH` selects a different file; it does not create a separate allocation or state directory.
@@ -269,7 +291,7 @@ After setup, the next `connect` starts a fresh shell that loads the project envi
 
 ## Uninstall
 
-Cancel the allocation first (`slurm-utils cancel`, or `scancel JOBID`). Then remove `~/.local/bin/slurm-utils` and, if you no longer need them, `~/.config/slurm-utils` and the state directory. Logs and scratch data stay behind and need manual cleanup.
+Cancel the allocation first (`slurm-utils cancel`, or `scancel JOBID`). Then remove `~/.local/bin/slurm-utils` and `${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions/_slurm-utils`. If you no longer need them, remove `~/.config/slurm-utils` and the state directory. Logs and scratch data stay behind and need manual cleanup.
 
 ## Scope
 
